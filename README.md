@@ -1,4 +1,4 @@
-# audible
+# Audible - Read Your Sleeper League And Call The Play
 
 Read your Sleeper fantasy football league and call the play: fix your lineup, find
 the pickups and trades worth making, and see exactly what each move does before you
@@ -13,7 +13,14 @@ schedule, projections, Vegas lines, injuries and news. It's free, needs no accou
 API key, and is **read-only**. Sleeper's API can't change rosters, so Audible tells
 you the move and you make it in Sleeper.
 
-## What it does
+## At a Glance
+
+- **Stack:** TypeScript, React, Vite, Bun (CLI and tests), GitHub Actions + Pages
+- **Data:** Sleeper's public API, ESPN projections, news and DraftKings lines, nflverse
+  usage stats; no backend, account or API key
+- **State:** Actively maintained
+
+## Features
 
 | Tab     | What you get                                                                                               |
 | ------- | ---------------------------------------------------------------------------------------------------------- |
@@ -42,26 +49,17 @@ both teams.
 
 ![Power rankings with position ranks, all-play records, luck and playoff odds](docs/league.jpg)
 
-## Run it yourself
+![Head to head: lineup strength, matchup odds, points by position and by week](docs/head-to-head.jpg)
 
-```sh
-bun install
-bun dev
-```
-
-Open the local URL and enter a Sleeper username. If that user is in more than one
-league, switch between them from the menu in the top bar; Audible remembers the last
-one you picked.
-
-## Staying current
+## Staying Current
 
 Everything is fetched fresh each time the page loads: rosters, lineups, transactions,
 injuries, projections, live scores, Vegas lines and news. Weeks and seasons roll over
 on their own. A tab left open reloads by itself when you come back to it after 10
 minutes, and the top bar shows when the data was last updated. The nflverse usage
-data on the hosted site refreshes daily (see [Hosting](#hosting)).
+data on the hosted site refreshes daily (see [Deploying](#deploying)).
 
-## Use the CLI
+## Using the CLI
 
 The same analysis, in the terminal:
 
@@ -75,7 +73,7 @@ bun cli/index.ts trade --user <sleeper-username> --give "Player A,Player B" --ge
 league in season. `SLEEPER_USERNAME` and `SLEEPER_LEAGUE_ID` work in place of the
 flags.
 
-## Where the numbers come from
+## Where the Numbers Come From
 
 | Source                         | Used for                                                           |
 | ------------------------------ | ------------------------------------------------------------------ |
@@ -101,7 +99,61 @@ results:
 
 [docs/GUIDE.md](docs/GUIDE.md) explains every number on screen.
 
-## Hosting
+## Project Structure
+
+```
+.
+├── src/
+│   ├── core/            # Plain TypeScript shared by the web app and the CLI
+│   │   ├── sleeper.ts   # Sleeper API client (GET only)
+│   │   ├── espn.ts      # ESPN projections, Vegas lines and news
+│   │   ├── usage.ts     # nflverse target share and carries trends
+│   │   ├── scoring.ts   # Scores stats with the league's exact rules
+│   │   ├── lineup.ts    # Best legal lineup, including overlapping flex slots
+│   │   ├── sim.ts       # Win and playoff odds by simulation
+│   │   ├── waivers.ts   # Pickups ranked by lineup gain
+│   │   ├── streaming.ts # Defense and kicker streaming by matchup
+│   │   ├── plan.ts      # Week-by-week plan for byes and streaming
+│   │   ├── trades.ts    # Trade partners and deals that help both sides
+│   │   ├── review.ts    # Offer verdicts and counters
+│   │   ├── compare.ts   # Team profiles and position ranks for League
+│   │   ├── context.ts   # Loads a league and everything it needs
+│   │   └── ...          # Byes, consensus, monitor, scenarios, shared math
+│   ├── ui/              # React tabs: Gameday, Plan, Moves, Trades, League, Help
+│   ├── App.tsx
+│   └── main.tsx
+├── cli/                 # leagues, report and trade commands
+├── scripts/nflverse.ts  # Saves the nflverse usage file into the Pages build
+├── tests/               # Scoring, lineups, waivers, trades, simulation, plans
+└── docs/                # GUIDE.md and screenshots
+```
+
+## Running Locally
+
+Needs [Bun](https://bun.sh).
+
+1. Clone the repo:
+   ```sh
+   git clone https://github.com/nakulpatel0306/audible.git
+   cd audible
+   ```
+2. Install and start the dev server:
+   ```sh
+   bun install
+   bun dev
+   ```
+   Open the local URL and enter a Sleeper username. If that user is in more than one
+   league, switch between them from the menu in the top bar; Audible remembers the last
+   one you picked.
+3. Run the checks:
+   ```sh
+   bun test         # scoring, lineups, waivers, trades, simulation, data parsing
+   bun run lint
+   bun run typecheck
+   bun run build
+   ```
+
+## Deploying
 
 The [Pages workflow](.github/workflows/pages.yml) builds the app and deploys it to
 GitHub Pages on every push, and again daily to refresh the nflverse usage data. Fork
@@ -115,18 +167,11 @@ and the Pages build saves a copy next to the site
 ([`scripts/nflverse.ts`](scripts/nflverse.ts)). Everything else is fetched live from
 the browser.
 
-## Development
-
-```sh
-bun test         # scoring, lineups, waivers, trades, simulation, data parsing
-bun run lint
-bun run typecheck
-bun run build
-```
+## Contributing
 
 `src/core` is plain TypeScript shared by the web app and the CLI; `src/ui` is the
 React app. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). Not affiliated with Sleeper, ESPN, DraftKings or nflverse.
+MIT, see [LICENSE](LICENSE). Audible is not affiliated with Sleeper, ESPN, DraftKings or nflverse.
