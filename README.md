@@ -11,7 +11,8 @@ make it.
 Type in a Sleeper username and Audible reads that league: rosters, scoring rules,
 schedule, projections, Vegas lines, injuries and news. It's free, needs no account or
 API key, and is **read-only**. Sleeper's API can't change rosters, so Audible tells
-you the move and you make it in Sleeper.
+you the move and you make it in Sleeper. No league? The setup screen opens a sample
+one: a real league frozen mid-season, with made-up team names.
 
 ## At a Glance
 
@@ -123,7 +124,9 @@ results:
 │   ├── App.tsx
 │   └── main.tsx
 ├── cli/                 # leagues, report and trade commands
-├── scripts/nflverse.ts  # Saves the nflverse usage file into the Pages build
+├── scripts/
+│   ├── nflverse.ts      # Saves the nflverse usage file into the Pages build
+│   └── sample.ts        # Freezes a league into public/sample.json, names replaced
 ├── tests/               # Scoring, lineups, waivers, trades, simulation, plans
 └── docs/                # GUIDE.md and screenshots
 ```
@@ -164,8 +167,9 @@ commits for 60 days; if that happens, usage badges stop updating until the next 
 
 nflverse files can't be fetched by a browser directly, so the dev server proxies them
 and the Pages build saves a copy next to the site
-([`scripts/nflverse.ts`](scripts/nflverse.ts)). Everything else is fetched live from
-the browser.
+([`scripts/nflverse.ts`](scripts/nflverse.ts)). The sample league is a committed
+snapshot (`bun scripts/sample.ts <username>` refreshes it). Everything else is fetched
+live from the browser.
 
 ## Contributing
 

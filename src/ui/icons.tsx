@@ -33,6 +33,7 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M7.8 7.8a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.4M10 14.4v.1" />
     </>
   ),
+  Arrow: <path d="M4 10h12M11 5l5 5-5 5" />,
 }
 
 export function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) {

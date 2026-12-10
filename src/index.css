@@ -1748,6 +1748,80 @@ select {
   padding: 12px 14px;
 }
 
+.sample-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--you);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sample-link svg {
+  transition: transform 0.15s;
+}
+
+.sample-link:hover svg {
+  transform: translateX(3px);
+}
+
+.setup-tabs {
+  list-style: none;
+  margin: 44px 0 64px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.setup-tabs li {
+  display: grid;
+  grid-template-columns: 20px 84px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.setup-tabs span {
+  text-wrap: balance;
+}
+
+.setup-tabs svg {
+  color: var(--you);
+}
+
+.setup-tabs strong {
+  font: 800 19px/1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.sample-banner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.sample-banner strong {
+  color: var(--you);
+}
+
+.sample-banner .btn-ghost {
+  flex: none;
+}
+
 .error {
   color: var(--loss);
 }

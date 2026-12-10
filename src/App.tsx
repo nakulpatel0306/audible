@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { loadContext, sleeperLeagueUrl, type Context } from './core/context.ts'
-import { nflNews, type NewsItem } from './core/espn.ts'
-import * as sleeper from './core/sleeper.ts'
-import { fetchUsageRows, usageTrends, type UsageTrend } from './core/usage.ts'
+import { sleeperLeagueUrl } from './core/context.ts'
+import { loadDashboard, type Dashboard } from './core/dashboard.ts'
+import { decodeSnapshot, toDashboard } from './core/snapshot.ts'
 import { Brand } from './ui/format.tsx'
 import { Gameday } from './ui/Gameday.tsx'
 import { Help } from './ui/Help.tsx'
@@ -15,6 +14,14 @@ import { Trades } from './ui/Trades.tsx'
 
 const TABS = ['Gameday', 'Plan', 'Moves', 'Trades', 'League'] as const
 type Tab = (typeof TABS)[number]
+
+const TAB_BLURBS: Record<Tab, string> = {
+  Gameday: 'Win odds, your best lineup and points left on the bench',
+  Plan: 'Every remaining week planned around byes',
+  Moves: 'The free agents worth a claim, and defenses to stream',
+  Trades: 'Who to trade with, and a verdict on any offer',
+  League: 'Power rankings by lineup strength, luck and playoff odds',
+}
 
 const USER_KEY = 'audible:username'
 const leagueKey = (username: string) => `audible:league:${username.toLowerCase()}`
@@ -41,24 +48,18 @@ function store(key: string, value: string) {
   }
 }
 
-type Data = {
-  ctx: Context
-  trending: Map<string, number>
-  // Extras degrade to null rather than blocking the dashboard
-  news: NewsItem[] | null
-  usage: Map<string, UsageTrend> | null
-  loadedAt: Date
+const load = (username: string, leagueId: string) => loadDashboard(username, leagueId, `${import.meta.env.BASE_URL}nflverse`)
+
+async function loadSample(): Promise<Dashboard> {
+  const res = await fetch(`${import.meta.env.BASE_URL}sample.json`)
+  if (!res.ok) throw new Error(`Couldn't load the sample league (${res.status})`)
+  return toDashboard(decodeSnapshot(await res.text()))
 }
 
-async function load(username: string, leagueId: string): Promise<Data> {
-  const state = await sleeper.nflState()
-  const [ctx, trending, news, usageRows] = await Promise.all([
-    loadContext(username, leagueId || undefined, state),
-    sleeper.trending('add', 48, 100).then((rows) => new Map(rows.map((r) => [r.player_id, r.count]))),
-    nflNews(100).catch(() => null),
-    fetchUsageRows(state.season, `${import.meta.env.BASE_URL}nflverse`).catch(() => null),
-  ])
-  return { ctx, trending, news, usage: usageRows && usageTrends(usageRows, ctx.players), loadedAt: new Date() }
+// fetch() rejects with a bare "Failed to fetch" when a request never gets an answer
+function describe(err: unknown): string {
+  if (err instanceof TypeError) return "Couldn't reach Sleeper or ESPN. Check your connection and try again."
+  return err instanceof Error ? err.message : String(err)
 }
 
 const LEAGUE_STATUS: Record<string, string> = { pre_draft: 'pre-draft', drafting: 'drafting', complete: 'finished' }
@@ -67,7 +68,9 @@ export default function App() {
   const [username, setUsername] = useState(() => recall(USER_KEY))
   const [leagueId, setLeagueId] = useState(() => recall(leagueKey(recall(USER_KEY))))
   const [draft, setDraft] = useState(username)
-  const [data, setData] = useState<Data | null>(null)
+  const [data, setData] = useState<Dashboard | null>(null)
+  // A frozen league for visitors without one; never remembered between visits
+  const [sample, setSample] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('Gameday')
@@ -76,31 +79,33 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!username) return
+    if (!username && !sample) return
     let cancelled = false
     setLoading(true)
     setError(null)
-    load(username, leagueId)
+    ;(sample ? loadSample() : load(username, leagueId))
       .then((d) => {
         if (cancelled) return
         setData(d)
+        if (sample) return
         store(USER_KEY, username)
         store(leagueKey(username), d.ctx.league.id)
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : String(err)))
+      .catch((err) => !cancelled && setError(describe(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [username, leagueId, attempt])
+  }, [username, leagueId, sample, attempt])
 
   useEffect(() => {
     const onVisible = () => {
+      if (sample) return
       if (document.visibilityState === 'visible' && data && Date.now() - data.loadedAt.getTime() > STALE_AFTER_MS) setAttempt((n) => n + 1)
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [data])
+  }, [data, sample])
 
   useEffect(() => {
     if (!data) return
@@ -110,15 +115,15 @@ export default function App() {
       if (e.target instanceof HTMLElement && e.target.closest('input, select, textarea')) return
       const index = Number(e.key) - 1
       if (TABS[index]) setTab(TABS[index])
-      else if (e.key === 'r' && !loading) setAttempt((n) => n + 1)
+      else if (e.key === 'r' && !loading && !sample) setAttempt((n) => n + 1)
       else if (e.key === '?') setHelpOpen(true)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [data, helpOpen, loading])
+  }, [data, helpOpen, loading, sample])
 
   // A failed refresh keeps the dashboard up; only a failed first load sends you back here
-  if (!username || (error && !data)) {
+  if ((!username && !sample) || (error && !data)) {
     return (
       <main className="setup">
         <Brand />
@@ -129,6 +134,7 @@ export default function App() {
             e.preventDefault()
             const next = draft.trim()
             setData(null)
+            setSample(false)
             setUsername(next)
             setLeagueId(recall(leagueKey(next)))
             setAttempt((n) => n + 1)
@@ -140,6 +146,27 @@ export default function App() {
           </button>
         </form>
         {error && <p className="error">{error}</p>}
+        <button
+          className="sample-link"
+          type="button"
+          onClick={() => {
+            setData(null)
+            setSample(true)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          No Sleeper league? See a sample one
+          <Icon name="Arrow" size={16} />
+        </button>
+        <ul className="setup-tabs" aria-label="What you get">
+          {TABS.map((t) => (
+            <li key={t}>
+              <Icon name={t} />
+              <strong>{t}</strong>
+              <span>{TAB_BLURBS[t]}</span>
+            </li>
+          ))}
+        </ul>
       </main>
     )
   }
@@ -148,7 +175,7 @@ export default function App() {
     return (
       <main className="loading">
         <Brand />
-        <p>Reading your league: rosters, Sleeper and ESPN projections, Vegas lines, usage and news…</p>
+        <p>{sample ? 'Opening the sample league…' : 'Reading your league: rosters, Sleeper and ESPN projections, Vegas lines, usage and news…'}</p>
       </main>
     )
   }
@@ -158,9 +185,21 @@ export default function App() {
   const switchUser = () => {
     store(USER_KEY, '')
     setData(null)
+    setSample(false)
     setUsername('')
   }
-  const account = (
+  const snapshotDate = data.loadedAt.toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const account = sample ? (
+    <>
+      <span className="league-name">{ctx.league.name}</span>
+      <span>Week {ctx.week}, frozen {snapshotDate}</span>
+      <span className="links">
+        <button className="link-button" onClick={switchUser}>
+          Use my league
+        </button>
+      </span>
+    </>
+  ) : (
     <>
       {ctx.leagues.length > 1 ? (
         <select className="league-select" value={ctx.league.id} onChange={(e) => setLeagueId(e.target.value)} aria-label="League" disabled={loading}>
@@ -206,20 +245,32 @@ export default function App() {
             <Brand />
             <Scorebug ctx={ctx} />
             <div className="topbar-actions">
-              <button
-                className={`icon-button${loading ? ' spinning' : ''}`}
-                onClick={refresh}
-                disabled={loading}
-                aria-label={loading ? 'Updating' : 'Refresh from Sleeper (R)'}
-                title={`Updated ${data.loadedAt.toLocaleString()}`}
-              >
-                <Icon name="Refresh" size={18} />
-              </button>
+              {!sample && (
+                <button
+                  className={`icon-button${loading ? ' spinning' : ''}`}
+                  onClick={refresh}
+                  disabled={loading}
+                  aria-label={loading ? 'Updating' : 'Refresh from Sleeper (R)'}
+                  title={`Updated ${data.loadedAt.toLocaleString()}`}
+                >
+                  <Icon name="Refresh" size={18} />
+                </button>
+              )}
               <button className="icon-button" onClick={() => setHelpOpen(true)} aria-label="Help and shortcuts (?)" title="Help and shortcuts (?)">
                 <Icon name="Help" size={18} />
               </button>
             </div>
           </div>
+          {sample && (
+            <div className="sample-banner">
+              <span>
+                Sample league: a real {ctx.league.numTeams}-team league from week {ctx.week}, with made-up team names. You're <strong>{ctx.me.teamName}</strong>.
+              </span>
+              <button className="btn-ghost" onClick={switchUser}>
+                Use my league
+              </button>
+            </div>
+          )}
           {error && <div className="refresh-error">Couldn't update: {error}. Showing data from {data.loadedAt.toLocaleTimeString()}.</div>}
         </header>
         <main className="app">
