@@ -90,7 +90,7 @@ export function WeeklyLines({ weeks, series }: { weeks: number[]; series: Series
 }
 
 // Nudges line-end labels apart so series that finish at the same value stay readable
-function endLabels(ys: number[], gap = 14): number[] {
+function endLabels(ys: number[], gap = 20): number[] {
   const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y)
   for (let k = 1; k < order.length; k++) order[k].y = Math.max(order[k].y, order[k - 1].y + gap)
   const out: number[] = []

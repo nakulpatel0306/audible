@@ -9,6 +9,7 @@ import type { Player, Position } from '../core/types.ts'
 import type { UsageTrend } from '../core/usage.ts'
 import { BeforeAfter } from './BeforeAfter.tsx'
 import { FlipCard } from './Flip.tsx'
+import { PageHead } from './PageHead.tsx'
 import { Delta, PlayerCell, Pos, signed } from './format.tsx'
 
 const names = (ps: Player[]) => ps.map((p) => p.name).join(' + ')
@@ -28,7 +29,7 @@ function PartnerCard({ partner, onShow }: { partner: Partner; onShow: (deal: Tra
   const front = (
     <>
       <div className="card-top">
-        <span className={`pill ${twoWay ? 'good' : ''}`}>{twoWay ? 'Two-way fit' : partner.helpsYou.length || partner.helpsThem.length ? 'One-way fit' : 'No clear fit'}</span>
+        <span className={`pill ${twoWay ? 'good' : ''}`}>{twoWay ? 'Two-way fit' : 'One-way fit'}</span>
         <span className="detail">
           {partner.roster.wins}-{partner.roster.losses}
         </span>
@@ -42,7 +43,7 @@ function PartnerCard({ partner, onShow }: { partner: Partner; onShow: (deal: Tra
         {best ? (
           <>
             <b className="gain">{signed(best.myGain)}</b>
-            <span>for you, {signed(best.theirGain)} for them in the best deal</span>
+            <span>for you in the best deal, {signed(best.theirGain)} for them</span>
           </>
         ) : (
           <span>No deal helps both sides</span>
@@ -84,8 +85,11 @@ function PartnerCard({ partner, onShow }: { partner: Partner; onShow: (deal: Tra
   return <FlipCard label={partner.roster.teamName} accent={twoWay ? 'var(--volt)' : 'var(--them)'} front={front} back={back} />
 }
 
-function Partners({ ctx }: { ctx: Context }) {
-  const partners = useMemo(() => tradePartners(ctx), [ctx])
+const hasFit = (p: Partner) => p.helpsYou.length > 0 || p.helpsThem.length > 0
+
+function Partners({ ctx, partners }: { ctx: Context; partners: Partner[] }) {
+  const fits = partners.filter(hasFit)
+  const noFit = partners.filter((p) => !hasFit(p))
   const [shown, setShown] = useState<TradeIdea | null>(null)
   const changes = useMemo(
     () => (shown ? tradeChanges(ctx, shown.partner.rosterId, shown.give.map((p) => p.id), shown.get.map((p) => p.id)) : null),
@@ -95,17 +99,21 @@ function Partners({ ctx }: { ctx: Context }) {
     <section className="section">
       <div className="section-head">
         <h2>Trade partners</h2>
-        <span className="detail">Deadline: week {ctx.league.tradeDeadline}</span>
       </div>
       <p className="note">
         Each team sized up against yours: where they're strong and you're thin, and the reverse. A two-way fit is the trade most likely to get accepted. Flip
         a team for deals where both starting lineups get better.
       </p>
       <div className="card-grid partner-grid">
-        {partners.map((p) => (
+        {fits.map((p) => (
           <PartnerCard key={p.roster.rosterId} partner={p} onShow={setShown} />
         ))}
       </div>
+      {noFit.length > 0 && (
+        <p className="note">
+          No clear fit with {noFit.map((p) => p.roster.teamName).join(', ')}: neither roster is thin where the other is strong.
+        </p>
+      )}
       {shown && changes && <BeforeAfter ctx={ctx} changes={changes} title={`${names(shown.give)} for ${names(shown.get)}`} />}
     </section>
   )
@@ -226,10 +234,32 @@ function ReviewOffer({ ctx, usage }: { ctx: Context; usage: Map<string, UsageTre
 }
 
 export function Trades({ ctx, usage }: { ctx: Context; usage: Map<string, UsageTrend> | null }) {
-  if (!tradesOpen(ctx)) return <p className="note">The trade deadline (week {ctx.league.tradeDeadline}) has passed.</p>
+  const open = tradesOpen(ctx)
+  const partners = useMemo(() => (open ? tradePartners(ctx) : []), [ctx, open])
+  if (!open) {
+    return (
+      <PageHead title="Trades" pills={<span className="pill">Deadline passed</span>}>
+        The trade deadline (week {ctx.league.tradeDeadline}) has passed, so there's nothing to deal until next season.
+      </PageHead>
+    )
+  }
+  const twoWay = partners.filter((p) => p.helpsYou.length > 0 && p.helpsThem.length > 0).length
   return (
     <>
-      <Partners ctx={ctx} />
+      <PageHead
+        title="Trades"
+        pills={
+          <>
+            <span className={`pill ${twoWay ? 'good' : ''}`}>
+              {twoWay} two-way fit{twoWay === 1 ? '' : 's'}
+            </span>
+            <span className={`pill ${ctx.league.tradeDeadline - ctx.week <= 1 ? 'warn' : ''}`}>Deadline: week {ctx.league.tradeDeadline}</span>
+          </>
+        }
+      >
+        Which teams line up with yours, the deals that make both starting lineups better, and a verdict on any offer you're weighing.
+      </PageHead>
+      <Partners ctx={ctx} partners={partners} />
       <ReviewOffer ctx={ctx} usage={usage} />
     </>
   )

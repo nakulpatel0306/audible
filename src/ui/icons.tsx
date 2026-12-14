@@ -34,6 +34,7 @@ const paths: Record<string, React.ReactNode> = {
     </>
   ),
   Arrow: <path d="M4 10h12M11 5l5 5-5 5" />,
+  Check: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
 }
 
 export function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) {

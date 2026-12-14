@@ -358,6 +358,12 @@ h3 {
   max-width: 62ch;
 }
 
+.page-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -960,7 +966,14 @@ h3 {
 }
 
 .partner-grid > * {
-  height: 270px;
+  height: 250px;
+}
+
+/* The gain leads; who it helps reads underneath instead of squeezing in beside it */
+.partner-grid .card-big {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 /* A busy back face scrolls instead of stretching every card in the row */
@@ -1003,6 +1016,32 @@ h3 {
 .week-odds span {
   color: var(--dim);
   font-size: 13px;
+}
+
+.week-facts {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.week-facts div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.week-facts dt {
+  color: var(--muted);
+}
+
+.week-facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .week-status {
@@ -1712,47 +1751,193 @@ select {
   filter: drop-shadow(0 0 10px rgba(46, 242, 255, 0.45));
 }
 
-/* Setup and loading */
+/* Setup and loading: a field at night, before kickoff */
 
-.setup,
-.loading {
-  max-width: 520px;
-  margin: 18vh auto 0;
-  padding: 0 20px;
+.pregame {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Yard lines every 10%, hash marks between them, numbers along the bottom sideline */
+.field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 2%) center 34% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 2%) center 66% / 100% 10px no-repeat;
+  mask-image: radial-gradient(120% 90% at 50% 40%, #000 30%, transparent 85%);
+}
+
+.field-numbers {
+  position: absolute;
+  inset: auto 0 5vh;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  padding: 0 5%;
+  font: 900 clamp(28px, 5vw, 64px)/1 var(--display);
+  color: rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+/* Bottom room so the yard numbers sit below the content, not behind it */
+.setup {
+  padding: 11vh 0 160px;
+}
+
+.setup-hero,
+.playbook,
+.setup-foot,
+.belt-caption {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.setup-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 40px 56px;
+}
+
+/* Every NFL team on a slow belt, muted until you point at one */
+.belt-wrap {
+  margin: 56px 0 44px;
+}
+
+.belt-caption {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.belt {
+  overflow: hidden;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(46, 242, 255, 0.04), rgba(12, 12, 14, 0.7) 30% 70%, rgba(255, 46, 154, 0.04));
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.belt-track {
+  display: flex;
+  width: max-content;
+}
+
+/* A margin, not a gap, so half the track is exactly one full lap */
+.belt img {
+  width: 44px;
+  height: 44px;
+  margin-right: 44px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.7);
+  opacity: 0.4;
+  transition: filter 0.2s, opacity 0.2s, transform 0.2s;
+  user-select: none;
+}
+
+.belt img:hover {
+  filter: none;
+  opacity: 1;
+  transform: scale(1.18);
+}
+
+.setup-foot {
+  margin-top: 36px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .setup .brand,
 .loading .brand {
-  font-size: 44px;
-  margin-bottom: 18px;
+  font-size: 34px;
+  margin-bottom: 26px;
 }
 
 .setup h1 {
-  font: 900 64px/0.9 var(--display);
-  margin-bottom: 16px;
+  font: 900 clamp(64px, 9vw, 112px)/0.86 var(--display);
+  letter-spacing: -0.005em;
+  margin-bottom: 18px;
+  text-shadow: 0 0 40px rgba(46, 242, 255, 0.18);
 }
 
-.setup p,
-.loading p {
+.setup-lede {
   color: var(--dim);
-  margin: 0 0 22px;
+  font-size: 17px;
+  max-width: 44ch;
+  margin: 0 0 28px;
 }
 
-.setup form {
+/* The username field, styled like the nameplate across the back of a jersey */
+.nameplate label {
+  display: block;
+  margin-bottom: 8px;
+  font: 800 14px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.nameplate-row {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--raised);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.setup input {
+.nameplate-row:focus-within {
+  border-color: var(--you);
+  box-shadow: 0 0 0 3px rgba(46, 242, 255, 0.16), 0 0 28px rgba(46, 242, 255, 0.18);
+}
+
+.nameplate .at {
+  font: 900 26px/1 var(--display);
+  color: var(--you);
+}
+
+.nameplate input {
   flex: 1;
-  padding: 12px 14px;
+  min-width: 0;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  font: 800 24px/1 var(--display);
+  letter-spacing: 0.02em;
+}
+
+.nameplate input:focus-visible {
+  outline: none;
+}
+
+.nameplate input::placeholder {
+  color: var(--muted);
+}
+
+.nameplate .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 18px;
+  white-space: nowrap;
+}
+
+.setup .error {
+  margin: 12px 0 0;
 }
 
 .sample-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 16px;
+  margin-top: 18px;
   background: none;
   border: 0;
   padding: 0;
@@ -1769,37 +1954,313 @@ select {
   transform: translateX(3px);
 }
 
-.setup-tabs {
+/* This week's matchup from the sample league */
+.preview {
+  position: relative;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(120deg, rgba(46, 242, 255, 0.12), transparent 40%),
+    linear-gradient(300deg, rgba(255, 46, 154, 0.12), transparent 40%),
+    var(--surface);
+  box-shadow: 0 30px 80px -30px rgba(46, 242, 255, 0.25);
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.preview-team {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-weight: 700;
+}
+
+.preview-team b {
+  font: 900 52px/0.9 var(--display);
+}
+
+.preview-team.you b {
+  color: var(--you);
+  text-shadow: 0 0 24px rgba(46, 242, 255, 0.45);
+}
+
+.preview-team.them b {
+  color: var(--them);
+  text-shadow: 0 0 24px rgba(255, 46, 154, 0.4);
+}
+
+.preview .winbar {
+  margin-top: 14px;
+}
+
+.preview-note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The five tabs as a playbook, numbered by their keyboard shortcut */
+.playbook {
+  margin-top: 0;
+}
+
+.playbook-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.playbook-head h2 {
+  font: 800 22px/1 var(--display);
+  color: var(--fg);
+}
+
+.playbook ol {
   list-style: none;
-  margin: 44px 0 64px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.playbook li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(12, 12, 14, 0.8);
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.playbook .key {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: 800 14px/1 var(--display);
+  color: var(--dim);
+}
+
+.playbook strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 21px/1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.playbook strong svg {
+  color: var(--you);
+}
+
+/* Loading: the stat crew checks in each feed as it lands */
+.loading {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 18vh 24px 64px;
+}
+
+.loading h1 {
+  font: 900 clamp(40px, 6vw, 58px)/0.92 var(--display);
+  margin-bottom: 28px;
+  overflow-wrap: anywhere;
+}
+
+.stat-crew {
+  list-style: none;
+  margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);
 }
 
-.setup-tabs li {
+.stat-crew li {
   display: grid;
-  grid-template-columns: 20px 84px 1fr;
+  grid-template-columns: 22px 120px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 14px 0;
   border-bottom: 1px solid var(--line);
-  color: var(--dim);
   font-size: 14px;
 }
 
-.setup-tabs span {
-  text-wrap: balance;
+.stat-crew strong {
+  font: 800 20px/1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
-.setup-tabs svg {
+.crew-detail {
+  color: var(--dim);
+}
+
+.crew-state {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.crew-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+
+.stat-crew .done .crew-mark {
+  border-color: var(--you);
+  background: var(--you);
+  color: var(--bg);
+  box-shadow: 0 0 14px rgba(46, 242, 255, 0.5);
+}
+
+.stat-crew .done .crew-state {
   color: var(--you);
 }
 
-.setup-tabs strong {
-  font: 800 19px/1 var(--display);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--fg);
+.stat-crew .skipped {
+  opacity: 0.5;
+}
+
+.scrimmage {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--you);
+  box-shadow: 0 0 24px 4px rgba(46, 242, 255, 0.5);
+  opacity: 0;
+}
+
+@media (max-width: 860px) {
+  .setup {
+    padding-top: 7vh;
+  }
+
+  .setup-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .belt img {
+    width: 36px;
+    height: 36px;
+    margin-right: 32px;
+  }
+
+  .playbook ol {
+    grid-template-columns: 1fr;
+  }
+
+  .playbook li {
+    grid-template-columns: 24px 120px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .playbook-head span {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .nameplate-row {
+    flex-wrap: wrap;
+    padding: 6px 6px 6px 14px;
+  }
+
+  .nameplate input {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .nameplate .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .stat-crew li {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+
+  .crew-detail {
+    grid-column: 2 / -1;
+    font-size: 13px;
+  }
+
+  .crew-state {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .playbook li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .playbook li > span:last-child {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The line of scrimmage sweeps the field while the feeds come in */
+  .sweeping .scrimmage {
+    animation: scrimmage 2.6s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  }
+
+  @keyframes scrimmage {
+    0% {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 0.7;
+    }
+    100% {
+      transform: translateX(100vw);
+      opacity: 0;
+    }
+  }
+
+  .belt-track {
+    animation: belt 80s linear infinite;
+  }
+
+  .belt:hover .belt-track {
+    animation-play-state: paused;
+  }
+
+  @keyframes belt {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .stat-crew .pending .crew-mark {
+    animation: pulse 1.2s ease-in-out infinite;
+  }
 }
 
 .sample-banner {
@@ -1929,4 +2390,26 @@ kbd {
       opacity: 0.4;
     }
   }
+}
+
+/* Both streaming tables share one column grid, so defense and kicker weeks line up */
+.stream-table {
+  table-layout: fixed;
+  min-width: 560px;
+}
+
+.stream-table th:first-child {
+  width: 34%;
+}
+
+.empty-note {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+
+/* The table scrolls sideways on phones, so team names stay on one line */
+.rank-table td {
+  white-space: nowrap;
 }

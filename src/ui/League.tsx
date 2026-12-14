@@ -4,6 +4,8 @@ import type { Context } from '../core/context.ts'
 import { myGames, simulateSeason } from '../core/sim.ts'
 import { MirrorBars, WeeklyLines } from './charts.tsx'
 import { pct, pts, signed } from './format.tsx'
+import { PageHead } from './PageHead.tsx'
+import type { TeamOdds } from '../core/sim.ts'
 
 const YOU = 'var(--you)'
 const THEM = 'var(--them)'
@@ -18,8 +20,7 @@ function Rank({ rank, of }: { rank: number; of: number }) {
   )
 }
 
-function Rankings({ ctx, profiles }: { ctx: Context; profiles: TeamProfile[] }) {
-  const odds = useMemo(() => new Map(simulateSeason(ctx).map((o) => [o.rosterId, o])), [ctx])
+function Rankings({ ctx, profiles, odds }: { ctx: Context; profiles: TeamProfile[]; odds: Map<number, TeamOdds> }) {
   const n = profiles.length
   return (
     <section className="section">
@@ -28,7 +29,7 @@ function Rankings({ ctx, profiles }: { ctx: Context; profiles: TeamProfile[] }) 
         <span className="detail">By rest-of-season starting lineup, not record</span>
       </div>
       <div className="scroll">
-        <table>
+        <table className="rank-table">
           <thead>
             <tr>
               <th />
@@ -156,9 +157,25 @@ function Compare({ ctx, profiles }: { ctx: Context; profiles: TeamProfile[] }) {
 
 export function League({ ctx }: { ctx: Context }) {
   const profiles = useMemo(() => leagueProfiles(ctx), [ctx])
+  const odds = useMemo(() => new Map(simulateSeason(ctx).map((o) => [o.rosterId, o])), [ctx])
+  const rank = profiles.findIndex((p) => p.roster.rosterId === ctx.me.rosterId) + 1
+  const mine = odds.get(ctx.me.rosterId)
   return (
     <>
-      <Rankings ctx={ctx} profiles={profiles} />
+      <PageHead
+        title="League"
+        pills={
+          <>
+            <span className="pill">
+              Power rank {rank} of {profiles.length}
+            </span>
+            {mine && <span className={`pill ${mine.playoffPct >= 0.5 ? 'good' : 'bad'}`}>{pct(mine.playoffPct)} playoff odds</span>}
+          </>
+        }
+      >
+        Every team ranked by the lineup it can start for the rest of the season, not its record, and yours lined up against any rival.
+      </PageHead>
+      <Rankings ctx={ctx} profiles={profiles} odds={odds} />
       <Compare ctx={ctx} profiles={profiles} />
     </>
   )

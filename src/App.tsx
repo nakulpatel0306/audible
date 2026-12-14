@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sleeperLeagueUrl } from './core/context.ts'
-import { loadDashboard, type Dashboard } from './core/dashboard.ts'
+import { loadDashboard, type Dashboard, type LoadStep } from './core/dashboard.ts'
 import { decodeSnapshot, toDashboard } from './core/snapshot.ts'
 import { Brand } from './ui/format.tsx'
 import { Gameday } from './ui/Gameday.tsx'
@@ -10,18 +10,9 @@ import { League } from './ui/League.tsx'
 import { Moves } from './ui/Moves.tsx'
 import { Plan } from './ui/Plan.tsx'
 import { Scorebug } from './ui/Scorebug.tsx'
+import { Loading, Setup } from './ui/Setup.tsx'
+import { TABS, type Tab } from './ui/tabs.ts'
 import { Trades } from './ui/Trades.tsx'
-
-const TABS = ['Gameday', 'Plan', 'Moves', 'Trades', 'League'] as const
-type Tab = (typeof TABS)[number]
-
-const TAB_BLURBS: Record<Tab, string> = {
-  Gameday: 'Win odds, your best lineup and points left on the bench',
-  Plan: 'Every remaining week planned around byes',
-  Moves: 'The free agents worth a claim, and defenses to stream',
-  Trades: 'Who to trade with, and a verdict on any offer',
-  League: 'Power rankings by lineup strength, luck and playoff odds',
-}
 
 const USER_KEY = 'audible:username'
 const leagueKey = (username: string) => `audible:league:${username.toLowerCase()}`
@@ -48,12 +39,21 @@ function store(key: string, value: string) {
   }
 }
 
-const load = (username: string, leagueId: string) => loadDashboard(username, leagueId, `${import.meta.env.BASE_URL}nflverse`)
+const load = (username: string, leagueId: string, onStep: (step: LoadStep, ok: boolean) => void) =>
+  loadDashboard(username, leagueId, `${import.meta.env.BASE_URL}nflverse`, onStep)
 
-async function loadSample(): Promise<Dashboard> {
-  const res = await fetch(`${import.meta.env.BASE_URL}sample.json`)
-  if (!res.ok) throw new Error(`Couldn't load the sample league (${res.status})`)
-  return toDashboard(decodeSnapshot(await res.text()))
+// Fetched once: the setup screen previews it, and "See a sample one" then opens instantly
+let sampleRequest: Promise<Dashboard> | null = null
+function loadSample(): Promise<Dashboard> {
+  sampleRequest ??= fetch(`${import.meta.env.BASE_URL}sample.json`).then(async (res) => {
+    if (!res.ok) throw new Error(`Couldn't load the sample league (${res.status})`)
+    return toDashboard(decodeSnapshot(await res.text()))
+  })
+  // A failed request is forgotten so the next try starts fresh
+  sampleRequest.catch(() => {
+    sampleRequest = null
+  })
+  return sampleRequest
 }
 
 // fetch() rejects with a bare "Failed to fetch" when a request never gets an answer
@@ -77,13 +77,31 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   // Bumped to refetch with the same username and league
   const [attempt, setAttempt] = useState(0)
+  // Which of the first load's fetches have landed, for the loading screen
+  const [steps, setSteps] = useState<Partial<Record<LoadStep, boolean>>>({})
+  const [preview, setPreview] = useState<Dashboard | null>(null)
+  const onSetup = (!username && !sample) || (!!error && !data)
+
+  useEffect(() => {
+    if (!onSetup || preview) return
+    let cancelled = false
+    // The preview is a nice-to-have; the setup screen stands on its own without it
+    loadSample()
+      .then((d) => !cancelled && setPreview(d))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [onSetup, preview])
 
   useEffect(() => {
     if (!username && !sample) return
     let cancelled = false
     setLoading(true)
     setError(null)
-    ;(sample ? loadSample() : load(username, leagueId))
+    setSteps({})
+    const onStep = (step: LoadStep, ok: boolean) => !cancelled && setSteps((s) => ({ ...s, [step]: ok }))
+    ;(sample ? loadSample().then((d) => (onStep('league', true), d)) : load(username, leagueId, onStep))
       .then((d) => {
         if (cancelled) return
         setData(d)
@@ -123,62 +141,31 @@ export default function App() {
   }, [data, helpOpen, loading, sample])
 
   // A failed refresh keeps the dashboard up; only a failed first load sends you back here
-  if ((!username && !sample) || (error && !data)) {
+  if (onSetup) {
     return (
-      <main className="setup">
-        <Brand />
-        <h1>Call the play.</h1>
-        <p>Your Sleeper league, read like a coordinator: lineup calls, pickups, trades, and where you stand. Read-only, so it can't touch your team.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            const next = draft.trim()
-            setData(null)
-            setSample(false)
-            setUsername(next)
-            setLeagueId(recall(leagueKey(next)))
-            setAttempt((n) => n + 1)
-          }}
-        >
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Sleeper username" aria-label="Sleeper username" autoFocus />
-          <button className="btn" type="submit" disabled={!draft.trim()}>
-            Read my league
-          </button>
-        </form>
-        {error && <p className="error">{error}</p>}
-        <button
-          className="sample-link"
-          type="button"
-          onClick={() => {
-            setData(null)
-            setSample(true)
-            setAttempt((n) => n + 1)
-          }}
-        >
-          No Sleeper league? See a sample one
-          <Icon name="Arrow" size={16} />
-        </button>
-        <ul className="setup-tabs" aria-label="What you get">
-          {TABS.map((t) => (
-            <li key={t}>
-              <Icon name={t} />
-              <strong>{t}</strong>
-              <span>{TAB_BLURBS[t]}</span>
-            </li>
-          ))}
-        </ul>
-      </main>
+      <Setup
+        draft={draft}
+        onDraft={setDraft}
+        error={error}
+        preview={preview?.ctx ?? null}
+        onSubmit={() => {
+          const next = draft.trim()
+          setData(null)
+          setSample(false)
+          setUsername(next)
+          setLeagueId(recall(leagueKey(next)))
+          setAttempt((n) => n + 1)
+        }}
+        onSample={() => {
+          setData(null)
+          setSample(true)
+          setAttempt((n) => n + 1)
+        }}
+      />
     )
   }
 
-  if (!data) {
-    return (
-      <main className="loading">
-        <Brand />
-        <p>{sample ? 'Opening the sample league…' : 'Reading your league: rosters, Sleeper and ESPN projections, Vegas lines, usage and news…'}</p>
-      </main>
-    )
-  }
+  if (!data) return <Loading username={username} sample={sample} steps={steps} />
 
   const { ctx } = data
   const refresh = () => setAttempt((n) => n + 1)
@@ -193,11 +180,6 @@ export default function App() {
     <>
       <span className="league-name">{ctx.league.name}</span>
       <span>Week {ctx.week}, frozen {snapshotDate}</span>
-      <span className="links">
-        <button className="link-button" onClick={switchUser}>
-          Use my league
-        </button>
-      </span>
     </>
   ) : (
     <>

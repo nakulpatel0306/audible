@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Context } from '../core/context.ts'
 import { rosterPlan, type PlannedMove, type PlanWeek } from '../core/plan.ts'
 import { FlipCard } from './Flip.tsx'
+import { PageHead } from './PageHead.tsx'
 import { pct, Pos, pts, signed } from './format.tsx'
 
 const WHY: Record<PlannedMove['reason'], (m: PlannedMove) => string> = {
@@ -33,9 +34,18 @@ function WeekCard({ ctx, w }: { ctx: Context; w: PlanWeek }) {
         {w.winPct !== null ? <b className={w.winPct >= 0.5 ? 'gain' : 'loss'}>{pct(w.winPct)}</b> : <b>{pts(w.after.mean)}</b>}
         <span>{w.winPct !== null ? `${pts(w.after.mean)} proj` : 'proj'}</span>
       </div>
+      <dl className="week-facts">
+        <div>
+          <dt>On bye</dt>
+          <dd>{w.out.length ? w.out.map((p) => p.name).join(', ') : 'Nobody'}</dd>
+        </div>
+        <div>
+          <dt>{w.moves.length > 1 ? 'Moves' : 'Move'}</dt>
+          <dd>{w.moves.length ? w.moves.map((m) => `Add ${m.add.name}`).join(', ') : 'None needed'}</dd>
+        </div>
+      </dl>
       <div className="week-status">
         <span className={`pill ${s.tone}`}>{s.text}</span>
-        {w.out.length > 0 && <span className="pill">{w.out.length} on bye</span>}
       </div>
     </>
   )
@@ -77,24 +87,23 @@ export function Plan({ ctx }: { ctx: Context }) {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Season plan</h1>
-          <p>
-            Every week from {plan[0]?.week ?? '—'} to {plan.at(-1)?.week ?? '—'}, with the pickups each one needs. Byes and streaming matchups are planned ahead, and
-            each move carries forward into the weeks after it.
-          </p>
-        </div>
-        <div className="week-status" style={{ padding: 0 }}>
-          <span className={`pill ${moves.length ? 'good' : ''}`}>
-            {moves.length} move{moves.length === 1 ? '' : 's'} planned
-          </span>
-          <span className={`pill ${short.length ? 'warn' : ''}`}>
-            {short.length} short week{short.length === 1 ? '' : 's'}
-          </span>
-          {added > 0 && <span className="pill good">{signed(added)} lineup points</span>}
-        </div>
-      </div>
+      <PageHead
+        title="Season plan"
+        pills={
+          <>
+            <span className={`pill ${moves.length ? 'good' : ''}`}>
+              {moves.length} move{moves.length === 1 ? '' : 's'} planned
+            </span>
+            <span className={`pill ${short.length ? 'warn' : ''}`}>
+              {short.length} short week{short.length === 1 ? '' : 's'}
+            </span>
+            {added > 0 && <span className="pill good">{signed(added)} lineup points</span>}
+          </>
+        }
+      >
+        Every week from {plan[0]?.week ?? '—'} to {plan.at(-1)?.week ?? '—'}, with the pickups each one needs. Byes and streaming matchups are planned ahead, and each
+        move carries forward into the weeks after it.
+      </PageHead>
 
       <section className="section">
         <div className="section-head">
